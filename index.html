@@ -1,143 +1,38 @@
-<!DOCTYPE html>
-<html lang="hi">
+<!doctype html>
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Login App</title>
-  <style>
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;font-family:Arial,sans-serif;background:linear-gradient(135deg,#101827,#243b63);color:#172033}
-    .card{width:min(100%,420px);background:#fff;border-radius:20px;padding:30px;box-shadow:0 20px 60px #0005}
-    h1{margin:0 0 8px;font-size:27px}.sub{color:#667085;margin:0 0 24px;line-height:1.5}
-    label{display:block;font-size:14px;font-weight:700;margin:16px 0 7px}input{width:100%;padding:13px 14px;border:1px solid #d0d5dd;border-radius:10px;font-size:15px;outline:none}input:focus{border-color:#3867e8;box-shadow:0 0 0 3px #3867e822}
-    button{width:100%;border:0;border-radius:10px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;margin-top:16px;background:#315fe8;color:white}button.secondary{background:#eef2ff;color:#284fc5;margin-top:10px}button:disabled{opacity:.6;cursor:wait}
-    .switch{text-align:center;color:#667085;font-size:14px;margin-top:18px}.switch a{color:#315fe8;font-weight:700;cursor:pointer}.msg{margin-top:15px;font-size:14px;line-height:1.5;min-height:20px}.success{color:#087443}.error{color:#c43232}.hidden{display:none}.user{padding:14px;background:#f3f6ff;border-radius:10px;overflow-wrap:anywhere}
-  </style>
-</head>
-<body>
-  <main class="card">
-    <section id="authView">
-      <h1 id="heading">Welcome back</h1>
-      <p class="sub" id="intro">अपने अकाउंट में लॉगिन करें।</p>
-      <form id="authForm">
-        <label for="email">Email address</label>
-        <input id="email" type="email" placeholder="you@example.com" autocomplete="email" required />
-        <label for="password">Password</label>
-        <input id="password" type="password" placeholder="कम से कम 6 characters" minlength="6" autocomplete="current-password" required />
-        <button id="submitBtn" type="submit">Login</button>
-      </form>
-      <div class="switch" id="switchText">नया अकाउंट है? <a id="switchLink">Register करें</a></div>
-      <p class="msg" id="message" role="status"></p>
-    </section>
-    <section id="dashboard" class="hidden">
-      <h1>आपका Dashboard</h1>
-      <p class="sub">Login सफल रहा। आपका अकाउंट Supabase Auth से जुड़ा है।</p>
-      <p class="user" id="userEmail"></p>
-      <button id="logoutBtn" type="button">Logout</button>
-      <p class="msg" id="dashMessage" role="status"></p>
-    </section>
-  </main>
-
-  <!-- Supabase की आधिकारिक JavaScript library -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
-    // STEP 1: नीचे अपनी Supabase Project URL और Publishable key डालें।
-    const SUPABASE_URL = 'https://gcnbxikrcufmpzbqwcof.supabase.co';
-    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_f9sHNqfV55Ic_0-pCx2tHg_LoK8Qkvu';
-
-    const configured = !SUPABASE_URL.includes('PASTE_') && !SUPABASE_PUBLISHABLE_KEY.includes('PASTE_');
-    const supabaseClient = configured
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
-      : null;
-
-    const authView = document.getElementById('authView');
-    const dashboard = document.getElementById('dashboard');
-    const heading = document.getElementById('heading');
-    const intro = document.getElementById('intro');
-    const form = document.getElementById('authForm');
-    const emailInput = document.getElementById('email');
-    const passwordInput = document.getElementById('password');
-    const submitBtn = document.getElementById('submitBtn');
-    const message = document.getElementById('message');
-    const switchText = document.getElementById('switchText');
-    const switchLink = document.getElementById('switchLink');
-    let mode = 'login';
-
-    function showMessage(text, type='error') {
-      message.textContent = text;
-      message.className = 'msg ' + type;
-    }
-    function setMode(nextMode) {
-      mode = nextMode;
-      const registering = mode === 'register';
-      heading.textContent = registering ? 'Create account' : 'Welcome back';
-      intro.textContent = registering ? 'नया अकाउंट बनाने के लिए जानकारी भरें।' : 'अपने अकाउंट में लॉगिन करें।';
-      submitBtn.textContent = registering ? 'Register' : 'Login';
-      passwordInput.autocomplete = registering ? 'new-password' : 'current-password';
-      switchText.innerHTML = registering ? 'पहले से अकाउंट है? <a id="switchLink">Login करें</a>' : 'नया अकाउंट है? <a id="switchLink">Register करें</a>';
-      document.getElementById('switchLink').addEventListener('click', () => setMode(registering ? 'login' : 'register'));
-      showMessage('');
-    }
-    switchLink.addEventListener('click', () => setMode('register'));
-
-    function showDashboard(user) {
-      authView.classList.add('hidden');
-      dashboard.classList.remove('hidden');
-      document.getElementById('userEmail').textContent = 'Logged in as: ' + (user.email || 'User');
-    }
-    function showAuth() {
-      dashboard.classList.add('hidden');
-      authView.classList.remove('hidden');
-    }
-
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      if (!configured) {
-        showMessage('पहले index.html में Supabase Project URL और Publishable key डालें।');
-        return;
-      }
-      submitBtn.disabled = true;
-      showMessage('कृपया प्रतीक्षा करें...', 'success');
-      const email = emailInput.value.trim();
-      const password = passwordInput.value;
-      try {
-        if (mode === 'register') {
-          const { data, error } = await supabaseClient.auth.signUp({ email, password });
-          if (error) throw error;
-          if (data.session) {
-            showDashboard(data.user);
-          } else {
-            setMode('login');
-            showMessage('अकाउंट बन गया! अपने Email में verification link खोलें, फिर Login करें।', 'success');
-          }
-        } else {
-          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-          if (error) throw error;
-          showDashboard(data.user);
-        }
-      } catch (error) {
-        showMessage(error.message || 'कुछ गलत हुआ। दोबारा कोशिश करें।');
-      } finally {
-        submitBtn.disabled = false;
-      }
-    });
-
-    document.getElementById('logoutBtn').addEventListener('click', async () => {
-      const { error } = await supabaseClient.auth.signOut();
-      if (error) {
-        document.getElementById('dashMessage').textContent = error.message;
-      } else {
-        showAuth();
-        setMode('login');
-        passwordInput.value = '';
-      }
-    });
-
-    async function checkExistingSession() {
-      if (!configured) return;
-      const { data } = await supabaseClient.auth.getSession();
-      if (data.session) showDashboard(data.session.user);
-    }
-    checkExistingSession();
-  </script>
-</body>
-</html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Account Portal</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;background:radial-gradient(circle at 10% 10%,#243d70,transparent 35%),#0b1220;color:#eef3ff;font-family:Arial,sans-serif}.app{width:min(960px,100%);display:grid;grid-template-columns:1fr 1fr;border:1px solid #2b3d5c;border-radius:24px;overflow:hidden;background:#111c30;box-shadow:0 25px 80px #0008}.side{padding:45px;background:linear-gradient(145deg,#203960,#111c30);display:flex;flex-direction:column;justify-content:space-between;min-height:600px}.brand{font-weight:800;font-size:18px}.mark{display:inline-grid;place-items:center;width:36px;height:36px;margin-right:9px;border-radius:11px;background:#668cff}.side h2{font-size:43px;line-height:1.08}.side p,.muted{color:#9aabc5;line-height:1.6}.content{padding:48px 42px;display:flex;align-items:center}.view{width:100%}.eyebrow{font-size:11px;letter-spacing:2px;color:#91aaff;font-weight:bold;text-transform:uppercase}h1{font-size:29px;margin:12px 0 8px}label{display:block;margin:17px 0 7px;font-size:13px;font-weight:bold}input{width:100%;padding:14px;border-radius:11px;border:1px solid #30425f;background:#0b1526;color:white;font-size:15px;outline:none}input:focus{border-color:#7898ff;box-shadow:0 0 0 3px #7898ff22}button{width:100%;padding:14px;margin-top:18px;border:0;border-radius:11px;background:linear-gradient(120deg,#7898ff,#4569e7);color:white;font-weight:bold;cursor:pointer}button.secondary{background:#1c2b45;border:1px solid #30425f}button:disabled{opacity:.55}.switch{text-align:center;margin-top:18px;color:#9aabc5;font-size:13px}.link{color:#9bb2ff;cursor:pointer;font-weight:bold}.msg{font-size:13px;line-height:1.5;min-height:20px;margin-top:14px}.success{color:#42d5a2}.error{color:#ff8585}.hidden{display:none!important}.otp{letter-spacing:9px;text-align:center;font-size:22px;font-weight:bold}.profile{display:flex;align-items:center;gap:14px;margin:25px 0}.avatar{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(135deg,#7898ff,#4569e7);font-size:24px;font-weight:bold}.pname{font-size:20px;font-weight:bold}.email{font-size:13px;color:#9aabc5;margin-top:5px;overflow-wrap:anywhere}.detail{background:#0b1526;border:1px solid #2b3d5c;padding:16px;border-radius:13px;margin-top:12px}.small{font-size:11px;color:#8296b5;text-transform:uppercase;letter-spacing:1px;font-weight:bold}.value{margin-top:7px;overflow-wrap:anywhere}.verified{display:inline-block;margin-top:16px;padding:8px 12px;border-radius:20px;background:#12382f;color:#69e1b5;font-size:12px;font-weight:bold}
+@media(max-width:720px){.app{grid-template-columns:1fr;max-width:480px}.side{min-height:auto;padding:25px}.side h2{font-size:29px;margin:30px 0 10px}.side p{font-size:13px}.content{padding:30px 25px}}
+</style></head>
+<body><main class="app">
+<aside class="side"><div class="brand"><span class="mark">A</span>Account Portal</div><div><h2>Your account.<br>All in one place.</h2><p>Create an account, verify your email, and access your personal profile.</p></div><small class="muted">SECURE ACCESS · PERSONAL PROFILE</small></aside>
+<section class="content">
+<section id="auth" class="view"><div class="eyebrow">Welcome</div><h1 id="heading">Welcome back</h1><p class="muted" id="intro">Sign in to continue to your account.</p>
+<form id="authForm"><div id="nameWrap" class="hidden"><label for="fullName">Full name</label><input id="fullName" maxlength="80" autocomplete="name" placeholder="Enter your full name"></div>
+<label for="email">Email address</label><input id="email" type="email" required autocomplete="email" placeholder="you@example.com">
+<label for="password">Password</label><input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters">
+<button id="submit">Sign in</button></form><div class="switch" id="switch">New here? <a class="link" id="switchLink">Create an account</a></div><p id="message" class="msg" role="status"></p></section>
+<section id="otpView" class="view hidden"><div class="eyebrow">Email verification</div><h1>Check your inbox</h1><p class="muted" id="otpIntro">Enter the 6-digit code sent to your email.</p><form id="otpForm"><label for="otp">6-digit verification code</label><input id="otp" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required><button id="verify">Verify email</button></form><button class="secondary" id="resend" type="button">Resend code</button><div class="switch"><a class="link" id="back">Back to registration</a></div><p id="otpMessage" class="msg" role="status"></p></section>
+<section id="dashboard" class="view hidden"><div class="eyebrow">Your account</div><h1>Profile dashboard</h1><p class="muted">You are signed in. Here are your account details.</p><div class="profile"><div class="avatar" id="avatar">U</div><div><div class="pname" id="profileName">User</div><div class="email" id="profileEmail"></div></div></div><div class="detail"><div class="small">Full name</div><div class="value" id="detailName"></div></div><div class="detail"><div class="small">Email address</div><div class="value" id="detailEmail"></div></div><div class="verified">● Email verified</div><button id="logout">Sign out</button><p id="dashMessage" class="msg"></p></section>
+</section></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://gcnbxikrcufmpzbqwcof.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_f9sHNqfV55Ic_0-pCx2tHg_LoK8Qkvu';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const $=id=>document.getElementById(id);let mode='login',pendingEmail='',pendingName='';
+function view(id){['auth','otpView','dashboard'].forEach(x=>$(x).classList.add('hidden'));$(id).classList.remove('hidden')}
+function msg(id,text,type='error'){$(id).textContent=text;$(id).className='msg '+(text?type:'')}
+function setMode(next){mode=next;let reg=mode==='register';$('heading').textContent=reg?'Create your account':'Welcome back';$('intro').textContent=reg?'Enter your name and details to create your account.':'Sign in to continue to your account.';$('nameWrap').classList.toggle('hidden',!reg);$('fullName').required=reg;$('password').autocomplete=reg?'new-password':'current-password';$('submit').textContent=reg?'Create account':'Sign in';$('switch').innerHTML=reg?'Already have an account? <a class="link" id="switchLink">Sign in</a>':'New here? <a class="link" id="switchLink">Create an account</a>'; $('switchLink').onclick=e=>{e.preventDefault();setMode(reg?'login':'register')};msg('message','')}
+$('switchLink').onclick=e=>{e.preventDefault();setMode('register')};
+function profile(user){let name=(user.user_metadata?.full_name||'').trim()||'User';$('profileName').textContent=name;$('detailName').textContent=name;$('profileEmail').textContent=user.email||'';$('detailEmail').textContent=user.email||'';$('avatar').textContent=name.charAt(0).toUpperCase();view('dashboard')}
+$('authForm').onsubmit=async e=>{e.preventDefault();$('submit').disabled=true;msg('message',mode==='register'?'Creating your account…':'Signing you in…','success');let email=$('email').value.trim().toLowerCase(),password=$('password').value;try{if(mode==='register'){let name=$('fullName').value.trim();if(!name)throw Error('Please enter your full name.');if(password.length<8)throw Error('Password must be at least 8 characters.');pendingEmail=email;pendingName=name;let {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:name}}});if(error)throw error;if(data.session)profile(data.user);else{$('otpIntro').textContent='We sent a 6-digit verification code to '+email+'. Enter it below.';$('otp').value='';msg('otpMessage','Check your inbox, including spam folder.','success');view('otpView')}}else{let {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;profile(data.user)}}catch(err){msg('message',err.message||'Something went wrong.')}finally{$('submit').disabled=false}};
+$('otpForm').onsubmit=async e=>{e.preventDefault();let token=$('otp').value.trim();if(!/^\d{6}$/.test(token)){msg('otpMessage','Enter the 6-digit code from your email.');return}$('verify').disabled=true;msg('otpMessage','Verifying…','success');try{let {data,error}=await sb.auth.verifyOtp({email:pendingEmail,token,type:'signup'});if(error)throw error;if(data.user)profile(data.user);else throw Error('Verification complete. Please sign in.')}catch(err){msg('otpMessage',err.message||'Invalid or expired code.')}finally{$('verify').disabled=false}};
+$('resend').onclick=async()=>{if(!pendingEmail)return;$('resend').disabled=true;msg('otpMessage','Sending a new code…','success');try{let {error}=await sb.auth.resend({type:'signup',email:pendingEmail});if(error)throw error;msg('otpMessage','A new code has been sent. Check your inbox.','success')}catch(err){msg('otpMessage',err.message||'Could not resend code.')}finally{$('resend').disabled=false}};
+$('back').onclick=e=>{e.preventDefault();setMode('register');$('email').value=pendingEmail;$('fullName').value=pendingName;view('auth')};
+$('logout').onclick=async()=>{let {error}=await sb.auth.signOut();if(error){msg('dashMessage',error.message);return}$('password').value='';view('auth');setMode('login')};
+async function restore(){let {data}=await sb.auth.getSession();if(data.session)profile(data.session.user)}restore();
+</script></body></html>
